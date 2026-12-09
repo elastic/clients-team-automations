@@ -488,3 +488,66 @@ fn missing_name_finding_points_to_frontmatter_end() {
         finding.line
     );
 }
+
+// ---- Skill.all_file (recursive file listing) ----
+
+#[test]
+fn all_file_includes_nested_folders_and_excludes_skill_md() {
+    let rows = query_fixture(
+        "nested_files",
+        r#"{
+            Skill {
+                all_file {
+                    path @output
+                }
+            }
+        }"#,
+    );
+    let key: Arc<str> = Arc::from("path");
+    let paths: Vec<String> = rows
+        .iter()
+        .filter_map(|r| match r.get(&key) {
+            Some(FieldValue::String(s)) => Some(s.to_string()),
+            _ => None,
+        })
+        .collect();
+    let base = "skills/test/nested-skill";
+    assert_eq!(
+        paths,
+        vec![
+            format!("{base}/NOTES.txt"),
+            format!("{base}/references/top.md"),
+            format!("{base}/references/topic/deep.md"),
+            format!("{base}/references/topic/deeper/deeper.md"),
+            format!("{base}/scripts/run.py"),
+        ],
+        "all_file should list every non-SKILL.md, non-hidden file at any depth, sorted by path"
+    );
+}
+
+#[test]
+fn all_file_content_readable_in_nested_folder() {
+    let rows = query_fixture(
+        "nested_files",
+        r#"{
+            Skill {
+                all_file {
+                    path @output
+                    content @output
+                }
+            }
+        }"#,
+    );
+    let path_key: Arc<str> = Arc::from("path");
+    let content_key: Arc<str> = Arc::from("content");
+    let deep = rows
+        .iter()
+        .find(|r| {
+            matches!(r.get(&path_key), Some(FieldValue::String(s)) if s.ends_with("references/topic/deep.md"))
+        })
+        .expect("nested file should be listed");
+    assert!(
+        matches!(deep.get(&content_key), Some(FieldValue::String(s)) if s.contains("Nested reference.")),
+        "nested file content should be readable"
+    );
+}

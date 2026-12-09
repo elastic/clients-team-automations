@@ -76,6 +76,7 @@ pub struct SkillData {
     pub sections: Vec<Arc<SectionData>>,
     pub sub_dirs: Vec<Arc<SubDirData>>,
     pub root_files: Vec<Arc<SubDirFileData>>,
+    pub all_files: Vec<Arc<SubDirFileData>>,
     pub referenced_paths: Vec<Arc<ReferencedPathData>>,
     pub span: Arc<SpanData>,
     pub frontmatter_span: Option<Arc<SpanData>>,
@@ -358,6 +359,7 @@ pub fn load_skills_data(
 
             let sub_dirs = scan_subdirs(skill_dir, repo_root, config);
             let root_files = scan_root_files(skill_dir, repo_root, config);
+            let all_files = scan_all_files(skill_dir, repo_root, config);
 
             let idx = skills.len();
             skills.push(Arc::new(SkillData {
@@ -384,6 +386,7 @@ pub fn load_skills_data(
                 sections,
                 sub_dirs,
                 root_files,
+                all_files,
                 referenced_paths: skill_refs,
                 span: span.clone(),
                 frontmatter_span: fm_span,
@@ -723,6 +726,51 @@ fn scan_root_files(skill_dir: &Path, repo_root: &Path, config: &Config) -> Vec<A
         }));
     }
 
+    result
+}
+
+/// Every file in the skill folder at any depth, except the skill's own SKILL.md.
+/// Hidden entries (names starting with `.`) and `node_modules` folders are skipped.
+/// Sorted by path for deterministic output. Symlinks are not followed.
+fn scan_all_files(skill_dir: &Path, repo_root: &Path, config: &Config) -> Vec<Arc<SubDirFileData>> {
+    let skill_md = skill_dir.join("SKILL.md");
+    let mut result: Vec<Arc<SubDirFileData>> = WalkDir::new(skill_dir)
+        .min_depth(1)
+        .into_iter()
+        .filter_entry(|e| {
+            let name = e.file_name().to_string_lossy();
+            !name.starts_with('.') && name != "node_modules"
+        })
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_type().is_file() && e.path() != skill_md)
+        .map(|e| {
+            let path = e.path();
+            let file_name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let ext = path
+                .extension()
+                .map(|e| e.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let rel_file = path
+                .strip_prefix(repo_root)
+                .unwrap_or(path)
+                .to_string_lossy()
+                .to_string();
+            let is_data = config.is_data_extension(&ext);
+            let (file_content, file_refs) = read_and_extract(path, &ext, &rel_file);
+            Arc::new(SubDirFileData {
+                name: file_name,
+                extension: ext,
+                path: rel_file,
+                is_data_file: is_data,
+                content: file_content,
+                referenced_paths: file_refs,
+            })
+        })
+        .collect();
+    result.sort_by(|a, b| a.path.cmp(&b.path));
     result
 }
 

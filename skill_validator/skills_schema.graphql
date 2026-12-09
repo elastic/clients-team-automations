@@ -127,6 +127,14 @@ type Skill {
     """
     root_file: [SubDirFile!]!
 
+    """
+    Every file in the skill folder at any depth (root files, subdirectory files
+    and files in nested folders such as references/<topic>/), except SKILL.md.
+    Hidden entries (names starting with ".") and node_modules folders are skipped.
+    Use `path` to include or exclude folders (for example tests/).
+    """
+    all_file: [SubDirFile!]!
+
     """Local path references found in the SKILL.md body (markdown links and images)."""
     referenced_path: [ReferencedPath!]!
 
