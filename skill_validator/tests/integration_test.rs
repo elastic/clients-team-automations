@@ -521,7 +521,7 @@ fn all_file_includes_nested_folders_and_excludes_skill_md() {
             format!("{base}/references/topic/deeper/deeper.md"),
             format!("{base}/scripts/run.py"),
         ],
-        "all_file should list every non-SKILL.md, non-hidden file at any depth, sorted by path"
+        "all_file should list every non-hidden file at any depth, sorted by path"
     );
 }
 

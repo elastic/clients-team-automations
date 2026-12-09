@@ -128,10 +128,8 @@ type Skill {
     root_file: [SubDirFile!]!
 
     """
-    Every file in the skill folder at any depth (root files, subdirectory files
-    and files in nested folders such as references/<topic>/), except SKILL.md.
-    Hidden entries (names starting with ".") and node_modules folders are skipped.
-    Use `path` to include or exclude folders (for example tests/).
+    Every file in the skill folder at any depth (including nested folders such as
+    references/<topic>/), except SKILL.md, hidden entries and node_modules.
     """
     all_file: [SubDirFile!]!
 
