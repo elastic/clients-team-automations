@@ -131,7 +131,7 @@ type Skill {
     Every file in the skill folder at any depth (including nested folders such as
     references/<topic>/), except SKILL.md, hidden entries and node_modules.
     """
-    all_file: [SubDirFile!]!
+    nested_file: [SubDirFile!]!
 
     """Local path references found in the SKILL.md body (markdown links and images)."""
     referenced_path: [ReferencedPath!]!

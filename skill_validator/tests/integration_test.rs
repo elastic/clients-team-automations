@@ -489,15 +489,15 @@ fn missing_name_finding_points_to_frontmatter_end() {
     );
 }
 
-// ---- Skill.all_file (recursive file listing) ----
+// ---- Skill.nested_file (recursive file listing) ----
 
 #[test]
-fn all_file_includes_nested_folders_and_excludes_skill_md() {
+fn nested_file_includes_every_depth_and_excludes_skill_md() {
     let rows = query_fixture(
         "nested_files",
         r#"{
             Skill {
-                all_file {
+                nested_file {
                     path @output
                 }
             }
@@ -521,17 +521,17 @@ fn all_file_includes_nested_folders_and_excludes_skill_md() {
             format!("{base}/references/topic/deeper/deeper.md"),
             format!("{base}/scripts/run.py"),
         ],
-        "all_file should list every non-hidden file at any depth, sorted by path"
+        "nested_file should list every non-hidden file at any depth, sorted by path"
     );
 }
 
 #[test]
-fn all_file_content_readable_in_nested_folder() {
+fn nested_file_reads_content_at_any_depth() {
     let rows = query_fixture(
         "nested_files",
         r#"{
             Skill {
-                all_file {
+                nested_file {
                     path @output
                     content @output
                 }

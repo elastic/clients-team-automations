@@ -244,7 +244,7 @@ type Skill {
   section: [Section!]! # All ## headings in the body
   sub_dir: [SubDir!]! # Subdirectories (scripts/, references/, etc.)
   root_file: [SubDirFile!]! # Non-SKILL.md files directly in the skill folder
-  all_file: [SubDirFile!]! # Every non-SKILL.md file in the skill folder at any depth (skips hidden entries and node_modules)
+  nested_file: [SubDirFile!]! # Every non-SKILL.md file in the skill folder at any depth (skips hidden entries and node_modules)
   referenced_path: [ReferencedPath!]! # Local path references from SKILL.md links/images
   all_other_skills: [Skill!]! # Every other skill in the repo (for cross-checks)
   span: Span! # Source location of the SKILL.md file

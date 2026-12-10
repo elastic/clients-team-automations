@@ -184,7 +184,7 @@ budget rather than line count.
 skill-validator query -q '{
     Skill {
         skill_file_path @output
-        all_file {
+        nested_file {
             path @output @filter(op: "not_regex", value: ["$exclude"])
             content @filter(op: "regex", value: ["$pattern"])
         }
@@ -193,7 +193,7 @@ skill-validator query -q '{
 ```
 
 `sub_dir { file }` only lists files directly inside each subdirectory, and
-`root_file` only lists files at the skill root. `all_file` lists every file in
+`root_file` only lists files at the skill root. `nested_file` lists every file in
 the skill folder at any depth (for example `references/<topic>/page.md`), except
 SKILL.md, hidden entries and `node_modules`. Filter on `path` to include or
 exclude folders.
