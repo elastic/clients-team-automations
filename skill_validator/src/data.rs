@@ -754,4 +754,42 @@ mod tests {
         assert_eq!(inner.value, "deep_value");
         assert!(inner.children.is_empty());
     }
+
+    /// `WalkDir` does not follow symlinks by default, which would silently drop
+    /// symlinked files and everything under a symlinked directory.
+    #[cfg(unix)]
+    #[test]
+    fn scan_all_files_follows_symlinks() {
+        use std::os::unix::fs::symlink;
+
+        let tmp = tempfile::tempdir().unwrap();
+        let repo_root = tmp.path();
+
+        // The targets sit outside the skill folder, so they are only reachable
+        // through the symlinks created below.
+        let outside = repo_root.join("outside");
+        std::fs::create_dir_all(outside.join("deep")).unwrap();
+        std::fs::write(outside.join("target.md"), "linked file").unwrap();
+        std::fs::write(outside.join("deep").join("buried.md"), "buried file").unwrap();
+
+        let skill_dir = repo_root.join("skill");
+        std::fs::create_dir(&skill_dir).unwrap();
+        std::fs::write(skill_dir.join("SKILL.md"), "---\nname: x\n---\n").unwrap();
+        symlink(outside.join("target.md"), skill_dir.join("link.md")).unwrap();
+        symlink(outside.join("deep"), skill_dir.join("linked_dir")).unwrap();
+
+        let files = scan_all_files(&skill_dir, repo_root, &Config::default());
+        let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
+
+        assert_eq!(
+            paths,
+            vec!["skill/link.md", "skill/linked_dir/buried.md"],
+            "should follow a symlinked file and descend a symlinked directory"
+        );
+        assert_eq!(
+            files[0].content.as_deref(),
+            Some("linked file"),
+            "content should be read through the symlink"
+        );
+    }
 }
