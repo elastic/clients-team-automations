@@ -129,7 +129,8 @@ type Skill {
 
     """
     Every file in the skill folder at any depth (including nested folders such as
-    references/<topic>/), except SKILL.md, hidden entries and node_modules.
+    references/<topic>/), except the skill's own SKILL.md, hidden entries and
+    node_modules.
     """
     nested_file: [SubDirFile!]!
 

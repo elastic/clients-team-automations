@@ -689,8 +689,8 @@ fn scan_root_files(skill_dir: &Path, repo_root: &Path, config: &Config) -> Vec<A
     result
 }
 
-/// Every file in the skill folder at any depth, except SKILL.md, hidden entries and
-/// `node_modules`. Sorted by path.
+/// Every file in the skill folder at any depth, except the skill's own SKILL.md,
+/// hidden entries and `node_modules`. Sorted by path.
 fn scan_all_files(skill_dir: &Path, repo_root: &Path, config: &Config) -> Vec<Arc<SubDirFileData>> {
     let skill_md = skill_dir.join("SKILL.md");
     let mut result: Vec<Arc<SubDirFileData>> = WalkDir::new(skill_dir)
