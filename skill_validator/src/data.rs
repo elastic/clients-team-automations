@@ -694,6 +694,7 @@ fn scan_root_files(skill_dir: &Path, repo_root: &Path, config: &Config) -> Vec<A
 fn scan_all_files(skill_dir: &Path, repo_root: &Path, config: &Config) -> Vec<Arc<SubDirFileData>> {
     let skill_md = skill_dir.join("SKILL.md");
     let mut result: Vec<Arc<SubDirFileData>> = WalkDir::new(skill_dir)
+        .follow_links(true)
         .min_depth(1)
         .into_iter()
         .filter_entry(|e| {
