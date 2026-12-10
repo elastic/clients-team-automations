@@ -178,6 +178,26 @@ frontmatter, so multi-byte characters count as more than one. Use it instead of
 `body_line_count` when the limit you care about is size on disk or context
 budget rather than line count.
 
+**Files anywhere in a skill, including nested folders, that match a pattern:**
+
+```bash
+skill-validator query -q '{
+    Skill {
+        skill_file_path @output
+        nested_file {
+            path @output @filter(op: "not_regex", value: ["$exclude"])
+            content @filter(op: "regex", value: ["$pattern"])
+        }
+    }
+}' -a '{"pattern": "skills/[a-z0-9-]+/", "exclude": "/tests/"}'
+```
+
+`sub_dir { file }` only lists files directly inside each subdirectory, and
+`root_file` only lists files at the skill root. `nested_file` lists every file in
+the skill folder at any depth (for example `references/<topic>/page.md`), except
+the skill's own SKILL.md, hidden entries and `node_modules`. Filter on `path` to include or
+exclude folders.
+
 **Find skills without an Examples section:**
 
 ```bash

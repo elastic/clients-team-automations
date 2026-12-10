@@ -76,6 +76,7 @@ pub struct SkillData {
     pub sections: Vec<Arc<SectionData>>,
     pub sub_dirs: Vec<Arc<SubDirData>>,
     pub root_files: Vec<Arc<SubDirFileData>>,
+    pub all_files: Vec<Arc<SubDirFileData>>,
     pub referenced_paths: Vec<Arc<ReferencedPathData>>,
     pub span: Arc<SpanData>,
     pub frontmatter_span: Option<Arc<SpanData>>,
@@ -358,6 +359,7 @@ pub fn load_skills_data(
 
             let sub_dirs = scan_subdirs(skill_dir, repo_root, config);
             let root_files = scan_root_files(skill_dir, repo_root, config);
+            let all_files = scan_all_files(skill_dir, repo_root, config);
 
             let idx = skills.len();
             skills.push(Arc::new(SkillData {
@@ -384,6 +386,7 @@ pub fn load_skills_data(
                 sections,
                 sub_dirs,
                 root_files,
+                all_files,
                 referenced_paths: skill_refs,
                 span: span.clone(),
                 frontmatter_span: fm_span,
@@ -523,31 +526,7 @@ fn discover_directories(
                 if !file_path.is_file() || file_path.file_name().is_some_and(|n| n == "SKILL.md") {
                     continue;
                 }
-                let file_name = file_path
-                    .file_name()
-                    .map(|n| n.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                let ext = file_path
-                    .extension()
-                    .map(|e| e.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                let rel_file = file_path
-                    .strip_prefix(repo_root)
-                    .unwrap_or(&file_path)
-                    .to_string_lossy()
-                    .to_string();
-
-                let is_data = config.is_data_extension(&ext);
-                let (file_content, file_refs) = read_and_extract(&file_path, &ext, &rel_file);
-
-                files.push(Arc::new(SubDirFileData {
-                    name: file_name,
-                    extension: ext,
-                    path: rel_file,
-                    is_data_file: is_data,
-                    content: file_content,
-                    referenced_paths: file_refs,
-                }));
+                files.push(extract_file_data(&file_path, repo_root, config));
             }
         }
 
@@ -600,6 +579,36 @@ fn read_and_extract(
     }
 }
 
+/// Extract the vertex data for a single file: its name, extension, repo-relative
+/// path, data-file classification, content and extracted path references.
+fn extract_file_data(abs_path: &Path, repo_root: &Path, config: &Config) -> Arc<SubDirFileData> {
+    let name = abs_path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let extension = abs_path
+        .extension()
+        .map(|e| e.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let path = abs_path
+        .strip_prefix(repo_root)
+        .unwrap_or(abs_path)
+        .to_string_lossy()
+        .to_string();
+
+    let is_data_file = config.is_data_extension(&extension);
+    let (content, referenced_paths) = read_and_extract(abs_path, &extension, &path);
+
+    Arc::new(SubDirFileData {
+        name,
+        extension,
+        path,
+        is_data_file,
+        content,
+        referenced_paths,
+    })
+}
+
 fn scan_subdirs(skill_dir: &Path, repo_root: &Path, config: &Config) -> Vec<Arc<SubDirData>> {
     let mut result = Vec::new();
 
@@ -633,35 +642,12 @@ fn scan_subdirs(skill_dir: &Path, repo_root: &Path, config: &Config) -> Vec<Arc<
                 if !file_path.is_file() {
                     continue;
                 }
-                let file_name = file_path
-                    .file_name()
-                    .map(|n| n.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                let ext = file_path
-                    .extension()
-                    .map(|e| e.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                let rel_file = file_path
-                    .strip_prefix(repo_root)
-                    .unwrap_or(&file_path)
-                    .to_string_lossy()
-                    .to_string();
-
-                let is_data = config.is_data_extension(&ext);
-                if !ext.is_empty() && !is_data {
-                    extensions.insert(ext.clone());
+                let file = extract_file_data(&file_path, repo_root, config);
+                if !file.extension.is_empty() && !file.is_data_file {
+                    extensions.insert(file.extension.clone());
                 }
 
-                let (file_content, file_refs) = read_and_extract(&file_path, &ext, &rel_file);
-
-                files.push(Arc::new(SubDirFileData {
-                    name: file_name,
-                    extension: ext,
-                    path: rel_file,
-                    is_data_file: is_data,
-                    content: file_content,
-                    referenced_paths: file_refs,
-                }));
+                files.push(file);
             }
         }
 
@@ -693,36 +679,33 @@ fn scan_root_files(skill_dir: &Path, repo_root: &Path, config: &Config) -> Vec<A
         if !path.is_file() {
             continue;
         }
-        let file_name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_default();
-        if file_name == "SKILL.md" {
+        if path.file_name().is_some_and(|n| n == "SKILL.md") {
             continue;
         }
-        let ext = path
-            .extension()
-            .map(|e| e.to_string_lossy().to_string())
-            .unwrap_or_default();
-        let rel_file = path
-            .strip_prefix(repo_root)
-            .unwrap_or(&path)
-            .to_string_lossy()
-            .to_string();
 
-        let is_data = config.is_data_extension(&ext);
-        let (file_content, file_refs) = read_and_extract(&path, &ext, &rel_file);
-
-        result.push(Arc::new(SubDirFileData {
-            name: file_name,
-            extension: ext,
-            path: rel_file,
-            is_data_file: is_data,
-            content: file_content,
-            referenced_paths: file_refs,
-        }));
+        result.push(extract_file_data(&path, repo_root, config));
     }
 
+    result
+}
+
+/// Every file in the skill folder at any depth, except the skill's own SKILL.md,
+/// hidden entries and `node_modules`. Sorted by path.
+fn scan_all_files(skill_dir: &Path, repo_root: &Path, config: &Config) -> Vec<Arc<SubDirFileData>> {
+    let skill_md = skill_dir.join("SKILL.md");
+    let mut result: Vec<Arc<SubDirFileData>> = WalkDir::new(skill_dir)
+        .follow_links(true)
+        .min_depth(1)
+        .into_iter()
+        .filter_entry(|e| {
+            let name = e.file_name().to_string_lossy();
+            !name.starts_with('.') && name != "node_modules"
+        })
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_type().is_file() && e.path() != skill_md)
+        .map(|e| extract_file_data(e.path(), repo_root, config))
+        .collect();
+    result.sort_by(|a, b| a.path.cmp(&b.path));
     result
 }
 
@@ -770,5 +753,43 @@ mod tests {
         assert_eq!(inner.key, "inner");
         assert_eq!(inner.value, "deep_value");
         assert!(inner.children.is_empty());
+    }
+
+    /// `WalkDir` does not follow symlinks by default, which would silently drop
+    /// symlinked files and everything under a symlinked directory.
+    #[cfg(unix)]
+    #[test]
+    fn scan_all_files_follows_symlinks() {
+        use std::os::unix::fs::symlink;
+
+        let tmp = tempfile::tempdir().unwrap();
+        let repo_root = tmp.path();
+
+        // The targets sit outside the skill folder, so they are only reachable
+        // through the symlinks created below.
+        let outside = repo_root.join("outside");
+        std::fs::create_dir_all(outside.join("deep")).unwrap();
+        std::fs::write(outside.join("target.md"), "linked file").unwrap();
+        std::fs::write(outside.join("deep").join("buried.md"), "buried file").unwrap();
+
+        let skill_dir = repo_root.join("skill");
+        std::fs::create_dir(&skill_dir).unwrap();
+        std::fs::write(skill_dir.join("SKILL.md"), "---\nname: x\n---\n").unwrap();
+        symlink(outside.join("target.md"), skill_dir.join("link.md")).unwrap();
+        symlink(outside.join("deep"), skill_dir.join("linked_dir")).unwrap();
+
+        let files = scan_all_files(&skill_dir, repo_root, &Config::default());
+        let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
+
+        assert_eq!(
+            paths,
+            vec!["skill/link.md", "skill/linked_dir/buried.md"],
+            "should follow a symlinked file and descend a symlinked directory"
+        );
+        assert_eq!(
+            files[0].content.as_deref(),
+            Some("linked file"),
+            "content should be read through the symlink"
+        );
     }
 }

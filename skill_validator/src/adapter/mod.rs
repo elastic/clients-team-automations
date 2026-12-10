@@ -415,6 +415,15 @@ impl<'a> BasicAdapter<'a> for SkillsAdapter {
                     .collect();
                 Box::new(items.into_iter())
             }),
+            ("Skill", "nested_file") => resolve_neighbors_with(contexts, move |v| {
+                let skill = v.as_skill().unwrap();
+                let items: Vec<Vertex> = skill
+                    .all_files
+                    .iter()
+                    .map(|f| Vertex::SubDirFile(f.clone()))
+                    .collect();
+                Box::new(items.into_iter())
+            }),
             ("Skill", "referenced_path") => resolve_neighbors_with(contexts, move |v| {
                 let skill = v.as_skill().unwrap();
                 let items: Vec<Vertex> = skill
